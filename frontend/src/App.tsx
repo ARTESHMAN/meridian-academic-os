@@ -203,14 +203,17 @@ export default function App() {
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Glass Header */}
-        <header className="sticky top-0 z-30 h-14 px-4 sm:px-6 glass-bar border-b flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <button onClick={() => setMobileNav(true)} className="lg:hidden p-1.5 rounded-lg hover:bg-zinc-500/15">
+        <header className="sticky top-0 z-30 min-h-14 px-3 sm:px-6 glass-bar border-b flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <button onClick={() => setMobileNav(true)} className="lg:hidden p-2 rounded-xl hover:bg-zinc-500/15 shrink-0">
               <Menu className="w-5 h-5" />
             </button>
+            <span className="lg:hidden text-sm font-semibold truncate">
+              {NAV_ITEMS.find((n) => n.id === page)?.label || 'Meridian'}
+            </span>
             <button
               onClick={() => setCmdOpen(true)}
-              className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl surface-elevated text-xs text-zinc-400 hover:text-zinc-200 w-60 justify-between"
+              className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl surface-elevated text-xs text-zinc-400 hover:text-zinc-200 w-52 lg:w-60 justify-between"
             >
               <span className="flex items-center gap-2"><Search className="w-3.5 h-3.5" /> Jump to...</span>
               <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-zinc-500/20">Ctrl K</kbd>
