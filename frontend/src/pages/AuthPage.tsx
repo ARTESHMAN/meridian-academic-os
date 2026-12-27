@@ -141,7 +141,10 @@ export function AuthPage({ onAuth }: { onAuth: (u: User) => void }) {
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center">
               <Sparkles className="w-4 h-4 text-white" />
             </div>
-            <span className="font-semibold tracking-tight">Meridian Academic OS</span>
+            <div>
+              <div className="font-semibold tracking-tight leading-none">Meridian Academic OS</div>
+              <div className="text-[10px] text-emerald-400 font-mono mt-0.5">v2.0.1 · Standalone (Direct AUT Login)</div>
+            </div>
           </div>
 
           <div className="space-y-1">
