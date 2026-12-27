@@ -481,24 +481,64 @@ export function CalendarPage({ onToast }: { onToast: (msg: string, type?: 'succe
 
       {/* Weekday Header Row for Month View */}
       {view === 'month' && (
-        <div className="grid grid-cols-7 gap-2 px-1 text-center text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
+        <div className="grid grid-cols-7 gap-1 sm:gap-2 px-0.5 sm:px-1 text-center text-[10px] sm:text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
+          {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((w, i) => (
+            <div key={i} className="sm:hidden">{w}</div>
+          ))}
           {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w) => (
-            <div key={w}>{w}</div>
+            <div key={w} className="hidden sm:block">{w}</div>
           ))}
         </div>
       )}
 
       {/* Calendar Grid */}
       <div
-        className={`grid gap-2 ${
+        className={`grid gap-1 sm:gap-2 ${
           view === 'day'
             ? 'grid-cols-1 max-w-2xl'
             : view === 'week'
             ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-7'
-            : 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-7'
+            : 'grid-cols-7'
         }`}
       >
-        {daysList.map((d) => renderDayCard(d))}
+        {daysList.map((d) => {
+          const info = getDayData(d);
+          const isToday = info.iso === todayIso;
+          const isCurr = d.getMonth() === anchor.getMonth();
+          if (view === 'month') {
+            return (
+              <React.Fragment key={info.iso}>
+                {/* Compact Apple-style cell on small phones (tap to expand full day details!) */}
+                <button
+                  type="button"
+                  onClick={() => setExpandedDay(d)}
+                  className={`sm:hidden rounded-xl surface-card min-h-[58px] p-1 flex flex-col items-center justify-between transition-colors ${
+                    isToday ? 'ring-1 ring-indigo-500 bg-indigo-500/10' : ''
+                  } ${!isCurr ? 'opacity-35' : ''}`}
+                >
+                  <span className={`w-6 h-6 rounded-full text-[11px] font-semibold flex items-center justify-center tabular ${isToday ? 'bg-indigo-600 text-white' : ''}`}>
+                    {d.getDate()}
+                  </span>
+                  <div className="flex flex-wrap items-center justify-center gap-0.5 min-h-[14px]">
+                    {info.deadlines.slice(0, 4).map((dl) => (
+                      <span
+                        key={dl.id}
+                        className="w-2 h-2 rounded-full"
+                        style={{ backgroundColor: dl.status === 'overdue' ? '#f43f5e' : dl.status === 'completed' ? '#10b981' : dl.course_color }}
+                      />
+                    ))}
+                    {info.deadlines.length > 4 && (
+                      <span className="text-[8px] font-mono text-amber-400">+</span>
+                    )}
+                  </div>
+                </button>
+                {/* Full rich card on tablet/desktop */}
+                <div className="hidden sm:block">{renderDayCard(d)}</div>
+              </React.Fragment>
+            );
+          }
+          return renderDayCard(d);
+        })}
       </div>
 
       {/* Expanded Day Zoom Modal */}
