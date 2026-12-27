@@ -17,7 +17,7 @@ import {
   X,
   CheckCheck,
 } from 'lucide-react';
-import { api } from './lib/api';
+import { api, setAuthToken } from './lib/api';
 import { NotificationItem, PageId, User } from './lib/types';
 import { AuthPage } from './pages/AuthPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -102,7 +102,12 @@ export default function App() {
   }, [user, page]);
 
   const logout = async () => {
-    await api('/auth/logout', { method: 'POST' });
+    try {
+      await api('/auth/logout', { method: 'POST' });
+    } catch {
+      // clear local token even if server unreachable
+    }
+    setAuthToken('');
     setUser(null);
   };
 
