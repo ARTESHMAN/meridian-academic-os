@@ -1,5 +1,22 @@
 const TOKEN_KEY = 'meridian_access_token';
 const ORIGIN_KEY = 'meridian_api_origin';
+const STANDALONE_MIGRATE_KEY = 'meridian_standalone_v201';
+
+// Clear any stale LAN server URL saved by v1.0.x so v2.0.1 runs 100% standalone out of the box
+if (typeof window !== 'undefined') {
+  try {
+    const isAndroidLocalhost =
+      window.location.protocol === 'capacitor:' ||
+      Boolean((window as unknown as Record<string, unknown>).Capacitor) ||
+      (window.location.hostname === 'localhost' && window.location.port === '');
+    if (isAndroidLocalhost && !localStorage.getItem(STANDALONE_MIGRATE_KEY)) {
+      localStorage.removeItem(ORIGIN_KEY);
+      localStorage.setItem(STANDALONE_MIGRATE_KEY, '1');
+    }
+  } catch {
+    // ignore
+  }
+}
 
 export function normalizeOrigin(input: string): string {
   let s = input.trim().replace(/\/+$/, '');
@@ -54,12 +71,15 @@ export function isNativeApp(): boolean {
   const w = window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } };
   if (w.Capacitor?.isNativePlatform) {
     try {
-      return w.Capacitor.isNativePlatform();
+      if (w.Capacitor.isNativePlatform()) return true;
     } catch {
       return true;
     }
   }
-  return Boolean(w.Capacitor) || window.location.protocol === 'capacitor:';
+  if (Boolean(w.Capacitor) || window.location.protocol === 'capacitor:') return true;
+  // Capacitor Android serves bundled assets at http://localhost (empty port)
+  if (window.location.hostname === 'localhost' && window.location.port === '') return true;
+  return false;
 }
 
 export async function testServerConnection(origin: string): Promise<{ ok: boolean; message: string; origin: string }> {
