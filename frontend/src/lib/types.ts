@@ -40,6 +40,7 @@ export interface Assignment {
   course_id: string | null;
   course_code: string;
   course_title: string;
+  course_instructor?: string;
   course_color: string;
   title: string;
   description: string;
