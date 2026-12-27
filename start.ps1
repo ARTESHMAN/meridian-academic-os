@@ -16,6 +16,6 @@ if (-not (Test-Path $DistIndex)) {
 
 $Python = Join-Path $Root "backend\.venv\Scripts\python.exe"
 Set-Location (Join-Path $Root "backend")
-Write-Host "Serving Meridian on http://127.0.0.1:8000" -ForegroundColor Green
+Write-Host "Serving Meridian on http://127.0.0.1:8000 (and LAN Wi-Fi port 8000)" -ForegroundColor Green
 Write-Host "API Docs available at http://127.0.0.1:8000/docs" -ForegroundColor DarkGray
-& $Python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+& $Python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
