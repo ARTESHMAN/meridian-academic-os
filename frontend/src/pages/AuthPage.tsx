@@ -143,7 +143,7 @@ export function AuthPage({ onAuth }: { onAuth: (u: User) => void }) {
             </div>
             <div>
               <div className="font-semibold tracking-tight leading-none">Meridian Academic OS</div>
-              <div className="text-[10px] text-emerald-400 font-mono mt-0.5">v2.0.1 · Standalone (Direct AUT Login)</div>
+              <div className="text-[10px] text-emerald-400 font-mono mt-0.5">v2.1.0 · Standalone (Direct AUT Login)</div>
             </div>
           </div>
 
