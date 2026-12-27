@@ -89,13 +89,14 @@ export class ApiError extends Error {
   }
 }
 
+import { localApi } from './localEngine';
+
 export async function api<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
   const origin = getApiOrigin();
+  // TRUE STANDALONE APK MODE: when running inside the Android APK with no custom server URL,
+  // route every call straight to the on-device native AUT SSO plugin + local engine!
   if (isNativeApp() && !origin) {
-    throw new ApiError(
-      "Server URL is not configured yet. Tap 'Configure mobile server URL' and enter your Meridian backend address (e.g. http://192.168.1.10:8000).",
-      0
-    );
+    return localApi<T>(path, init);
   }
 
   const base = `${origin}/api/v1`;
