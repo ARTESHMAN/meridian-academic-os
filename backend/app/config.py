@@ -51,7 +51,7 @@ class Settings(BaseSettings):
     cookie_name: str = "meridian_session"
     cookie_secure: bool = False
 
-    # CORS
+    # CORS (allow LAN mobile APK requests cleanly via regex)
     cors_origins: List[str] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
