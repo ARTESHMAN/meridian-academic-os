@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Sparkles, ShieldCheck, CalendarClock, Cpu, ArrowRight, Loader2, Lock, Smartphone } from 'lucide-react';
-import { api, getApiOrigin, isNativeApp, setApiOrigin } from '../lib/api';
+import { Sparkles, ShieldCheck, CalendarClock, Cpu, ArrowRight, Loader2, Lock, Smartphone, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { api, getApiOrigin, isNativeApp, setApiOrigin, setAuthToken, testServerConnection } from '../lib/api';
 import { User } from '../lib/types';
 
 export function AuthPage({ onAuth }: { onAuth: (u: User) => void }) {
@@ -8,6 +8,8 @@ export function AuthPage({ onAuth }: { onAuth: (u: User) => void }) {
   const [localMode, setLocalMode] = useState<'login' | 'register'>('login');
   const [showServerCfg, setShowServerCfg] = useState(() => isNativeApp() && !getApiOrigin());
   const [serverOrigin, setServerOrigin] = useState(() => getApiOrigin());
+  const [serverStatus, setServerStatus] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [testingServer, setTestingServer] = useState(false);
 
   // AUT SSO (one-step username & password!)
   const [autUsername, setAutUsername] = useState('');
@@ -28,7 +30,7 @@ export function AuthPage({ onAuth }: { onAuth: (u: User) => void }) {
     setError('');
     setLoading(true);
     try {
-      const res = await api<{ user: User; sync: { courses_found: number; assignments_added: number } }>(
+      const res = await api<{ user: User; access_token?: string; sync: { courses_found: number; assignments_added: number } }>(
         '/auth/aut-sso',
         {
           method: 'POST',
@@ -39,6 +41,7 @@ export function AuthPage({ onAuth }: { onAuth: (u: User) => void }) {
           }),
         }
       );
+      if (res.access_token) setAuthToken(res.access_token);
       setAutPassword('');
       onAuth(res.user);
     } catch (err) {
@@ -55,7 +58,8 @@ export function AuthPage({ onAuth }: { onAuth: (u: User) => void }) {
     try {
       const path = localMode === 'login' ? '/auth/login' : '/auth/register';
       const body = localMode === 'login' ? { email, password } : { email, password, full_name: fullName };
-      const u = await api<User>(path, { method: 'POST', body: JSON.stringify(body) });
+      const u = await api<User & { access_token?: string }>(path, { method: 'POST', body: JSON.stringify(body) });
+      if (u.access_token) setAuthToken(u.access_token);
       onAuth(u);
     } catch (err) {
       setError((err as Error).message);
@@ -68,7 +72,8 @@ export function AuthPage({ onAuth }: { onAuth: (u: User) => void }) {
     setError('');
     setDemoLoading(true);
     try {
-      const u = await api<User>('/auth/demo', { method: 'POST' });
+      const u = await api<User & { access_token?: string }>('/auth/demo', { method: 'POST' });
+      if (u.access_token) setAuthToken(u.access_token);
       onAuth(u);
     } catch (err) {
       setError((err as Error).message);
@@ -310,34 +315,55 @@ export function AuthPage({ onAuth }: { onAuth: (u: User) => void }) {
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
 
-          {/* Mobile Backend Server URL toggle */}
-          <div className="pt-1">
+          {/* Mobile Backend Server URL panel */}
+          <div className="pt-1 space-y-2">
             <button
               type="button"
               onClick={() => setShowServerCfg((v) => !v)}
-              className="w-full text-[11px] text-zinc-500 hover:text-zinc-300 flex items-center justify-center gap-1.5"
+              className="w-full text-[11px] text-zinc-400 hover:text-zinc-200 flex items-center justify-center gap-1.5"
             >
-              <Smartphone className="w-3 h-3" />
-              {showServerCfg ? 'Hide server settings' : 'Configure mobile server URL'}
+              <Smartphone className="w-3.5 h-3.5 text-indigo-400" />
+              {serverOrigin ? `Server: ${serverOrigin}` : 'Configure mobile server URL'}
             </button>
             {showServerCfg && (
-              <div className="mt-2 p-3 rounded-xl surface-card flex gap-2">
-                <input
-                  value={serverOrigin}
-                  onChange={(e) => setServerOrigin(e.target.value)}
-                  placeholder="http://192.168.1.10:8000"
-                  className="flex-1 px-2.5 py-1.5 rounded-lg surface-elevated font-mono text-[11px] outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setApiOrigin(serverOrigin);
-                    setShowServerCfg(false);
-                  }}
-                  className="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-[11px] font-medium"
-                >
-                  Save
-                </button>
+              <div className="p-3 rounded-xl surface-card space-y-2 border border-indigo-500/25">
+                <p className="text-[11px] text-zinc-400 leading-relaxed">
+                  Enter your Meridian backend address (e.g. <code className="font-mono text-indigo-300">http://192.168.1.10:8000</code> on Wi-Fi or your deployed HTTPS server).
+                </p>
+                <div className="flex gap-2">
+                  <input
+                    value={serverOrigin}
+                    onChange={(e) => setServerOrigin(e.target.value)}
+                    placeholder="http://192.168.1.10:8000"
+                    className="flex-1 px-2.5 py-1.5 rounded-lg surface-elevated font-mono text-[11px] outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={testingServer}
+                    onClick={async () => {
+                      setTestingServer(true);
+                      setServerStatus(null);
+                      const check = await testServerConnection(serverOrigin);
+                      if (check.ok) {
+                        const saved = setApiOrigin(check.origin);
+                        setServerOrigin(saved);
+                        setServerStatus({ ok: true, msg: check.message });
+                      } else {
+                        setServerStatus({ ok: false, msg: check.message });
+                      }
+                      setTestingServer(false);
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-medium whitespace-nowrap"
+                  >
+                    {testingServer ? 'Testing...' : 'Test & Save'}
+                  </button>
+                </div>
+                {serverStatus && (
+                  <div className={`text-[11px] flex items-start gap-1.5 ${serverStatus.ok ? 'text-emerald-400' : 'text-rose-400'}`}>
+                    {serverStatus.ok ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" /> : <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />}
+                    <span>{serverStatus.msg}</span>
+                  </div>
+                )}
               </div>
             )}
           </div>
