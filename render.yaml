@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: meridian-academic-os
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: MERIDIAN_JWT_SECRET
+        generateValue: true
+      - key: MERIDIAN_VAULT_KEY
+        generateValue: true
+      - key: MERIDIAN_COOKIE_SECURE
+        value: "true"

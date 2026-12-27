@@ -1,0 +1,17 @@
+# Secrets & Local Data (NEVER commit)
+backend/data/*.key
+backend/data/*.db
+backend/data/*.db-wal
+backend/data/*.db-shm
+.env
+*.env
+
+# Python
+backend/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node / Build
+frontend/node_modules/
+frontend/dist/
