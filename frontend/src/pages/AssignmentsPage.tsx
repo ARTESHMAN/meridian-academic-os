@@ -167,31 +167,33 @@ export function AssignmentsPage({ onToast }: { onToast: (msg: string, type?: 'su
       </div>
 
       {/* Filter Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="relative">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="space-y-2.5 sm:space-y-0 sm:flex sm:items-center sm:gap-2 sm:flex-wrap min-w-0">
+          <div className="relative w-full sm:w-64">
             <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search courses or assignments..."
-              className="pl-9 pr-3 py-2 w-64 rounded-xl surface-card text-xs outline-none focus:ring-2 focus:ring-indigo-500/40"
+              className="pl-9 pr-3 py-2 w-full rounded-xl surface-card text-xs outline-none focus:ring-2 focus:ring-indigo-500/40"
             />
           </div>
-          {['all', 'critical', 'high', 'medium', 'low'].map((p) => (
-            <button
-              key={p}
-              onClick={() => setPrioFilter(p)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize transition-colors ${
-                prioFilter === p ? 'bg-indigo-600 text-white' : 'surface-card text-zinc-400 hover:text-zinc-100'
-              }`}
-            >
-              {p}
-            </button>
-          ))}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            {['all', 'critical', 'high', 'medium', 'low'].map((p) => (
+              <button
+                key={p}
+                onClick={() => setPrioFilter(p)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize shrink-0 transition-colors ${
+                  prioFilter === p ? 'bg-indigo-600 text-white' : 'surface-card text-zinc-400 hover:text-zinc-100'
+                }`}
+              >
+                {p}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="flex items-center p-1 rounded-xl surface-card gap-1">
+        <div className="flex items-center self-start p-1 rounded-xl surface-card gap-1 shrink-0">
           <button
             onClick={() => setView('list')}
             className={`px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 ${view === 'list' ? 'bg-indigo-600 text-white' : 'text-zinc-400'}`}
@@ -207,9 +209,82 @@ export function AssignmentsPage({ onToast }: { onToast: (msg: string, type?: 'su
         </div>
       </div>
 
-      {/* List View */}
+      {/* List View (Responsive: Native Cards on Mobile + Table on Desktop) */}
       {view === 'list' ? (
-        <div className="surface-card rounded-2xl overflow-hidden">
+        <>
+          {/* Mobile Card List (Zero clipping, full titles!) */}
+          <div className="md:hidden space-y-3">
+            {filtered.map((a) => (
+              <div
+                key={a.id}
+                onClick={() => setSelected(a)}
+                className="surface-card rounded-2xl p-4 space-y-3 active:scale-[0.99] transition-transform"
+                style={{ borderLeftWidth: 3, borderLeftColor: a.course_color }}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md surface-elevated text-[10px] font-medium">
+                        <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: a.course_color }} />
+                        {a.course_code || 'GEN'}
+                      </span>
+                      <PriorityBadge priority={a.priority} />
+                      <StatusBadge status={a.status} />
+                    </div>
+                    <h3 className="text-sm font-semibold leading-snug break-words" dir="auto">{a.title}</h3>
+                    <div className="text-[11px] text-zinc-400 break-words" dir="auto">{a.course_title}</div>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)] text-xs">
+                  <div className="space-y-0.5">
+                    <div className={`font-mono text-[11px] tabular ${a.hours_until_due !== null && a.hours_until_due < 0 ? 'text-rose-400' : 'text-zinc-300'}`}>
+                      {fmtCountdown(a.hours_until_due)}
+                    </div>
+                    <div className="text-[10px] text-zinc-500 capitalize flex items-center gap-2">
+                      <span>{a.task_type}</span>
+                      {a.attachments.length > 0 && (
+                        <span className="inline-flex items-center gap-0.5"><Paperclip className="w-3 h-3" /> {a.attachments.length}</span>
+                      )}
+                      <span>{a.progress_pct}%</span>
+                    </div>
+                  </div>
+
+                  {/* Quick Workload Stepper */}
+                  <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const next = Math.max(0, a.estimated_minutes - 30);
+                        await api(`/assignments/${a.id}`, { method: 'PATCH', body: JSON.stringify({ estimated_minutes: next }) });
+                        load();
+                      }}
+                      className="w-7 h-7 rounded-lg bg-zinc-500/20 hover:bg-zinc-500/35 flex items-center justify-center text-sm font-medium"
+                    >
+                      −
+                    </button>
+                    <span className={`min-w-[40px] text-center font-mono text-xs font-semibold ${a.estimated_minutes === 0 ? 'text-zinc-500' : 'text-indigo-300'}`}>
+                      {fmtHours(a.estimated_minutes)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const next = a.estimated_minutes + 30;
+                        await api(`/assignments/${a.id}`, { method: 'PATCH', body: JSON.stringify({ estimated_minutes: next }) });
+                        load();
+                      }}
+                      className="w-7 h-7 rounded-lg bg-indigo-500/25 hover:bg-indigo-500/40 text-indigo-300 flex items-center justify-center text-sm font-medium"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden md:block surface-card rounded-2xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
@@ -305,6 +380,7 @@ export function AssignmentsPage({ onToast }: { onToast: (msg: string, type?: 'su
             </table>
           </div>
         </div>
+        </>
       ) : (
         /* Board View */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
