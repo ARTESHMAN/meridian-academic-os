@@ -1,25 +1,84 @@
+const TOKEN_KEY = 'meridian_access_token';
+const ORIGIN_KEY = 'meridian_api_origin';
+
+export function normalizeOrigin(input: string): string {
+  let s = input.trim().replace(/\/+$/, '');
+  if (!s) return '';
+  s = s.replace(/\/api\/v1$/i, '');
+  if (!/^https?:\/\//i.test(s)) {
+    s = `http://${s}`;
+  }
+  return s;
+}
+
 export function getApiOrigin(): string {
   try {
-    const saved = localStorage.getItem('meridian_api_origin');
-    if (saved && saved.trim()) return saved.trim().replace(/\/+$/, '');
+    const saved = localStorage.getItem(ORIGIN_KEY);
+    if (saved && saved.trim()) return normalizeOrigin(saved);
   } catch {
     // ignore storage errors
   }
   return '';
 }
 
-export function setApiOrigin(origin: string): void {
-  const cleaned = origin.trim().replace(/\/+$/, '');
+export function setApiOrigin(origin: string): string {
+  const cleaned = normalizeOrigin(origin);
   try {
-    if (cleaned) localStorage.setItem('meridian_api_origin', cleaned);
-    else localStorage.removeItem('meridian_api_origin');
+    if (cleaned) localStorage.setItem(ORIGIN_KEY, cleaned);
+    else localStorage.removeItem(ORIGIN_KEY);
+  } catch {
+    // ignore
+  }
+  return cleaned;
+}
+
+export function getAuthToken(): string {
+  try {
+    return localStorage.getItem(TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setAuthToken(token: string): void {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
   } catch {
     // ignore
   }
 }
 
 export function isNativeApp(): boolean {
-  return typeof window !== 'undefined' && Boolean((window as unknown as Record<string, unknown>).Capacitor);
+  if (typeof window === 'undefined') return false;
+  const w = window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } };
+  if (w.Capacitor?.isNativePlatform) {
+    try {
+      return w.Capacitor.isNativePlatform();
+    } catch {
+      return true;
+    }
+  }
+  return Boolean(w.Capacitor) || window.location.protocol === 'capacitor:';
+}
+
+export async function testServerConnection(origin: string): Promise<{ ok: boolean; message: string; origin: string }> {
+  const cleaned = normalizeOrigin(origin);
+  if (!cleaned) return { ok: false, message: 'Please enter a valid server URL (e.g. http://192.168.1.10:8000).', origin: '' };
+  try {
+    const resp = await fetch(`${cleaned}/api/v1/health`, { method: 'GET' });
+    const ct = (resp.headers.get('content-type') || '').toLowerCase();
+    if (!resp.ok || !ct.includes('application/json')) {
+      return { ok: false, message: `Server responded with HTTP ${resp.status} (not a Meridian JSON API).`, origin: cleaned };
+    }
+    const data = await resp.json();
+    if (data?.status === 'ok') {
+      return { ok: true, message: `Connected to ${data.service || 'Meridian'} v${data.version || '1.0'}`, origin: cleaned };
+    }
+    return { ok: false, message: 'Unexpected health response.', origin: cleaned };
+  } catch (err) {
+    return { ok: false, message: `Cannot reach ${cleaned}. Make sure server is running with --host 0.0.0.0 and phone is on the same Wi-Fi.`, origin: cleaned };
+  }
 }
 
 export class ApiError extends Error {
@@ -31,29 +90,67 @@ export class ApiError extends Error {
 }
 
 export async function api<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
-  const base = `${getApiOrigin()}/api/v1`;
+  const origin = getApiOrigin();
+  if (isNativeApp() && !origin) {
+    throw new ApiError(
+      "Server URL is not configured yet. Tap 'Configure mobile server URL' and enter your Meridian backend address (e.g. http://192.168.1.10:8000).",
+      0
+    );
+  }
+
+  const base = `${origin}/api/v1`;
   const headers: Record<string, string> = {
     ...(init.headers as Record<string, string> | undefined),
   };
   if (init.body && typeof init.body === 'string' && !headers['Content-Type']) {
     headers['Content-Type'] = 'application/json';
   }
-  const resp = await fetch(`${base}${path}`, {
-    credentials: 'include',
-    ...init,
-    headers,
-  });
+  const token = getAuthToken();
+  if (token && !headers['Authorization']) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  let resp: Response;
+  try {
+    resp = await fetch(`${base}${path}`, {
+      credentials: 'include',
+      ...init,
+      headers,
+    });
+  } catch {
+    throw new ApiError(
+      origin
+        ? `Cannot connect to ${origin}. Check that the Meridian server is running (--host 0.0.0.0) and reachable from your phone.`
+        : 'Network error while connecting to Meridian server.',
+      0
+    );
+  }
+
+  const contentType = (resp.headers.get('content-type') || '').toLowerCase();
+  const isJson = contentType.includes('application/json');
+
   if (!resp.ok) {
     let msg = `Request failed (${resp.status})`;
-    try {
-      const data = await resp.json();
-      msg = data.detail || data.message || msg;
-    } catch {
-      // ignore parse failure
+    if (isJson) {
+      try {
+        const data = await resp.json();
+        msg = data.detail || data.message || msg;
+      } catch {
+        // ignore parse failure
+      }
+    } else if (resp.status === 404 || resp.status === 200) {
+      msg = 'API returned HTML instead of JSON. Check your Mobile Server URL in Settings.';
     }
     throw new ApiError(msg, resp.status);
   }
+
   if (resp.status === 204) return undefined as T;
+  if (!isJson) {
+    throw new ApiError(
+      "Received HTML instead of JSON from the server. On mobile APK, set your backend URL (e.g. http://YOUR-PC-IP:8000) in 'Configure mobile server URL'.",
+      resp.status
+    );
+  }
   return (await resp.json()) as T;
 }
 
