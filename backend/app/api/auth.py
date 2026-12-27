@@ -41,7 +41,7 @@ def _user_out(user: User) -> UserOut:
     )
 
 
-@router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
+@router.post("/register", status_code=status.HTTP_201_CREATED)
 def register(payload: RegisterRequest, response: Response, db: Session = Depends(get_db)):
     email = payload.email.strip().lower()
     if db.query(User).filter(User.email == email).first():
@@ -58,10 +58,10 @@ def register(payload: RegisterRequest, response: Response, db: Session = Depends
     ensure_default_availability(db, user.id)
     token = create_access_token(user.id, user.email)
     set_session_cookie(response, token)
-    return _user_out(user)
+    return {**_user_out(user).model_dump(), "access_token": token}
 
 
-@router.post("/login", response_model=UserOut)
+@router.post("/login")
 def login(payload: LoginRequest, response: Response, db: Session = Depends(get_db)):
     email = payload.email.strip().lower()
     user = db.query(User).filter(User.email == email).first()
@@ -69,7 +69,7 @@ def login(payload: LoginRequest, response: Response, db: Session = Depends(get_d
         raise HTTPException(status_code=401, detail="Invalid email or password.")
     token = create_access_token(user.id, user.email)
     set_session_cookie(response, token)
-    return _user_out(user)
+    return {**_user_out(user).model_dump(), "access_token": token}
 
 
 @router.post("/aut-sso")
@@ -148,6 +148,7 @@ async def aut_sso_login(payload: AUTLoginRequest, response: Response, db: Sessio
     set_session_cookie(response, token)
     return {
         "user": _user_out(user).model_dump(),
+        "access_token": token,
         "sync": {
             "status": log.status,
             "courses_found": log.courses_found,
@@ -157,13 +158,13 @@ async def aut_sso_login(payload: AUTLoginRequest, response: Response, db: Sessio
     }
 
 
-@router.post("/demo", response_model=UserOut)
+@router.post("/demo")
 async def demo_login(response: Response, db: Session = Depends(get_db)):
     """One-click entry into the realistic AUT CE Semester Sandbox."""
     user = await get_or_create_demo_user(db)
     token = create_access_token(user.id, user.email)
     set_session_cookie(response, token)
-    return _user_out(user)
+    return {**_user_out(user).model_dump(), "access_token": token}
 
 
 @router.post("/logout")
