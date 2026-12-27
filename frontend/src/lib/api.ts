@@ -2,14 +2,10 @@ const TOKEN_KEY = 'meridian_access_token';
 const ORIGIN_KEY = 'meridian_api_origin';
 const STANDALONE_MIGRATE_KEY = 'meridian_standalone_v201';
 
-// Clear any stale LAN server URL saved by v1.0.x so v2.0.1 runs 100% standalone out of the box
+// Clear any stale LAN server URL saved by v1.0.x so native Android APK runs 100% standalone out of the box
 if (typeof window !== 'undefined') {
   try {
-    const isAndroidLocalhost =
-      window.location.protocol === 'capacitor:' ||
-      Boolean((window as unknown as Record<string, unknown>).Capacitor) ||
-      (window.location.hostname === 'localhost' && window.location.port === '');
-    if (isAndroidLocalhost && !localStorage.getItem(STANDALONE_MIGRATE_KEY)) {
+    if (isNativeApp() && !localStorage.getItem(STANDALONE_MIGRATE_KEY)) {
       localStorage.removeItem(ORIGIN_KEY);
       localStorage.setItem(STANDALONE_MIGRATE_KEY, '1');
     }
@@ -68,17 +64,30 @@ export function setAuthToken(token: string): void {
 
 export function isNativeApp(): boolean {
   if (typeof window === 'undefined') return false;
-  const w = window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } };
-  if (w.Capacitor?.isNativePlatform) {
+  const w = window as unknown as {
+    Capacitor?: { isNativePlatform?: () => boolean; getPlatform?: () => string };
+  };
+  // @capacitor/core always initializes window.Capacitor even on desktop web,
+  // so NEVER check Boolean(w.Capacitor) — always trust isNativePlatform() / getPlatform().
+  if (typeof w.Capacitor?.isNativePlatform === 'function') {
     try {
-      if (w.Capacitor.isNativePlatform()) return true;
+      return Boolean(w.Capacitor.isNativePlatform());
     } catch {
-      return true;
+      return false;
     }
   }
-  if (Boolean(w.Capacitor) || window.location.protocol === 'capacitor:') return true;
-  // Capacitor Android serves bundled assets at http://localhost (empty port)
-  if (window.location.hostname === 'localhost' && window.location.port === '') return true;
+  if (typeof w.Capacitor?.getPlatform === 'function') {
+    try {
+      const platform = w.Capacitor.getPlatform();
+      return platform === 'android' || platform === 'ios';
+    } catch {
+      return false;
+    }
+  }
+  if (window.location.protocol === 'capacitor:') return true;
+  if (!w.Capacitor && window.location.hostname === 'localhost' && window.location.port === '') {
+    return /Android/i.test(navigator.userAgent || '');
+  }
   return false;
 }
 

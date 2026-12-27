@@ -2,16 +2,55 @@ from __future__ import annotations
 
 import os
 import secrets
+import sys
 from functools import lru_cache
 from pathlib import Path
 from typing import List
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+
+def _default_data_dir(base_dir: Path) -> Path:
+    env_dir = os.getenv("MERIDIAN_DATA_DIR")
+    if env_dir and env_dir.strip():
+        p = Path(env_dir.strip()).expanduser()
+        p.mkdir(parents=True, exist_ok=True)
+        return p
+    if getattr(sys, "frozen", False):
+        if sys.platform == "win32":
+            root = Path(os.getenv("LOCALAPPDATA") or (Path.home() / "AppData" / "Local"))
+            p = root / "Meridian" / "data"
+        elif sys.platform == "darwin":
+            p = Path.home() / "Library" / "Application Support" / "Meridian" / "data"
+        else:
+            root = Path(os.getenv("XDG_DATA_HOME") or (Path.home() / ".local" / "share"))
+            p = root / "meridian" / "data"
+        p.mkdir(parents=True, exist_ok=True)
+        return p
+    p = base_dir / "data"
+    p.mkdir(parents=True, exist_ok=True)
+    return p
+
+
+def _default_frontend_dist_dir(project_root: Path) -> Path:
+    env_dir = os.getenv("MERIDIAN_FRONTEND_DIST_DIR")
+    if env_dir and env_dir.strip():
+        return Path(env_dir.strip()).expanduser()
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        bundled = Path(meipass) / "frontend" / "dist"
+        if bundled.exists():
+            return bundled
+    if getattr(sys, "frozen", False):
+        sibling = Path(sys.executable).resolve().parent / "frontend" / "dist"
+        if sibling.exists():
+            return sibling
+    return project_root / "frontend" / "dist"
+
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 PROJECT_ROOT = BASE_DIR.parent
-DATA_DIR = BASE_DIR / "data"
-DATA_DIR.mkdir(parents=True, exist_ok=True)
+DATA_DIR = _default_data_dir(BASE_DIR)
 
 
 def _load_or_create_secret(env_name: str, filename: str, generator) -> str:
@@ -36,7 +75,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="MERIDIAN_", env_file=".env", extra="ignore")
 
     app_name: str = "Meridian Academic OS"
-    app_version: str = "1.0.0"
+    app_version: str = "2.2.0"
     environment: str = "development"
     debug: bool = False
 
@@ -75,7 +114,7 @@ class Settings(BaseSettings):
     ollama_base_url: str = "http://127.0.0.1:11434"
 
     # Frontend static bundle path
-    frontend_dist_dir: Path = PROJECT_ROOT / "frontend" / "dist"
+    frontend_dist_dir: Path = _default_frontend_dist_dir(PROJECT_ROOT)
 
 
 @lru_cache

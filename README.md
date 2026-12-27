@@ -2,7 +2,25 @@
 
 Meridian is a full-stack academic operating system built for Amirkabir University of Technology (`https://courses.aut.ac.ir`) students. It combines a modular read-only Moodle LMS integration, a deterministic **Google OR-Tools CP-SAT** scheduling optimizer, an interactive drag-and-drop academic calendar, deadline risk analytics, and a context-aware AI assistant with explicit confirmation gates.
 
-## Quick Start
+## Downloads & Installation (v2.2.0)
+
+Grab the latest release binaries from **[GitHub Releases](https://github.com/ARTESHMAN/meridian-academic-os/releases/latest)**:
+
+- **Windows (x64 Installer)**: Download `Meridian-Setup-2.2.0-x64.exe` and run it. No Python or Node.js required.
+- **Debian / Ubuntu (amd64)**:
+  ```bash
+  sudo apt install ./meridian_2.2.0_amd64.deb
+  meridian
+  ```
+- **Arch Linux (x86_64)**:
+  ```bash
+  sudo pacman -U ./meridian-academic-os-2.2.0-1-x86_64.pkg.tar.zst
+  meridian
+  ```
+  (Or inspect/build using [packaging/arch/PKGBUILD](packaging/arch/PKGBUILD).)
+- **Android (Standalone APK)**: Download `Meridian-debug.apk` and install directly on your phone (uses the built-in native `AutLms` SSO plugin — no backend server needed).
+
+## Quick Start (Web / From Source)
 
 ```powershell
 .\start.ps1

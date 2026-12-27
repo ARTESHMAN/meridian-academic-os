@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Meridian Academic OS
+GenericName=Academic Planner
+Comment=AI-powered assignment & CP-SAT study planner for courses.aut.ac.ir
+Exec=/usr/bin/meridian
+Icon=meridian
+Terminal=false
+Categories=Education;Office;Utility;
+Keywords=university;moodle;aut;planner;study;calendar;
+StartupNotify=true

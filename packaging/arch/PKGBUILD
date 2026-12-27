@@ -1,0 +1,37 @@
+# Maintainer: ARTESHMAN <alimoghaddam5966@gmail.com>
+pkgname=meridian-academic-os
+pkgver=2.2.0
+pkgrel=1
+pkgdesc="AI-powered academic assignment & CP-SAT study planner for AUT Moodle (courses.aut.ac.ir)"
+arch=('x86_64')
+url="https://github.com/ARTESHMAN/meridian-academic-os"
+license=('MIT')
+depends=('glibc' 'gcc-libs' 'ca-certificates')
+optdepends=(
+  'chromium: standalone app-mode desktop window'
+  'google-chrome: standalone app-mode desktop window'
+  'firefox: browser UI fallback'
+)
+options=('!strip' '!debug')
+source=()
+
+package() {
+  local root="${MERIDIAN_SOURCE_ROOT:-$startdir/../..}"
+  install -dm755 "$pkgdir/opt/meridian"
+  cp -a "$root/dist/Meridian/." "$pkgdir/opt/meridian/"
+  chmod 0755 "$pkgdir/opt/meridian/Meridian"
+
+  install -dm755 "$pkgdir/usr/bin"
+  cat > "$pkgdir/usr/bin/meridian" <<'WRAP'
+#!/usr/bin/env bash
+exec /opt/meridian/Meridian "$@"
+WRAP
+  chmod 0755 "$pkgdir/usr/bin/meridian"
+
+  install -Dm644 "$root/packaging/linux/meridian.desktop" \
+    "$pkgdir/usr/share/applications/meridian.desktop"
+  install -Dm644 "$root/packaging/assets/meridian.png" \
+    "$pkgdir/usr/share/icons/hicolor/512x512/apps/meridian.png"
+  install -Dm644 "$root/packaging/assets/meridian-256.png" \
+    "$pkgdir/usr/share/icons/hicolor/256x256/apps/meridian.png"
+}
