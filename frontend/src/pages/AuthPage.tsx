@@ -6,7 +6,7 @@ import { User } from '../lib/types';
 export function AuthPage({ onAuth }: { onAuth: (u: User) => void }) {
   const [tab, setTab] = useState<'aut' | 'local'>('aut');
   const [localMode, setLocalMode] = useState<'login' | 'register'>('login');
-  const [showServerCfg, setShowServerCfg] = useState(() => isNativeApp() && !getApiOrigin());
+  const [showServerCfg, setShowServerCfg] = useState(false);
   const [serverOrigin, setServerOrigin] = useState(() => getApiOrigin());
   const [serverStatus, setServerStatus] = useState<{ ok: boolean; msg: string } | null>(null);
   const [testingServer, setTestingServer] = useState(false);
@@ -323,7 +323,7 @@ export function AuthPage({ onAuth }: { onAuth: (u: User) => void }) {
               className="w-full text-[11px] text-zinc-400 hover:text-zinc-200 flex items-center justify-center gap-1.5"
             >
               <Smartphone className="w-3.5 h-3.5 text-indigo-400" />
-              {serverOrigin ? `Server: ${serverOrigin}` : 'Configure mobile server URL'}
+              {serverOrigin ? `Server: ${serverOrigin}` : 'Advanced: custom server URL (optional)'}
             </button>
             {showServerCfg && (
               <div className="p-3 rounded-xl surface-card space-y-2 border border-indigo-500/25">
