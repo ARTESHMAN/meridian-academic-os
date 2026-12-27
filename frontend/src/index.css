@@ -25,10 +25,17 @@
     --text-muted: #71717a;
   }
 
+  html, body, #root {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
   body {
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     font-family: 'Inter', 'Vazirmatn', system-ui, -apple-system, sans-serif;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
   /* Custom refined scrollbars */
